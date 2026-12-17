@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A birthday surprise</title>
+<meta name="claude:search" content="A birthday countdown page that counts down to midnight on 1 January 2027, then shows fireworks, a letter and a button that reveals reasons you are loved. Night-sky design.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffdce8;--fg:#27324f;--gold:#b02a63;--card:#ffffff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;min-height:100vh;background:linear-gradient(#ffdce8,#cfe8ff) fixed;color:var(--fg);font:18px/1.6 Fraunces,Georgia,serif;text-align:center}
+main{position:relative;max-width:34rem;margin:auto;padding:3rem 1.25rem}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+h1{font-size:clamp(2rem,9vw,3.4rem);line-height:1.15;color:var(--gold);margin:0 0 1.5rem}
+#clock{display:flex;justify-content:center;gap:1.2rem}
+#clock b{display:block;font-size:2.4rem;font-variant-numeric:tabular-nums}
+button{font:inherit;background:var(--gold);color:#fff;border:0;border-radius:2rem;padding:.6rem 1.4rem;margin:.5rem;cursor:pointer}
+.note{white-space:pre-line;background:var(--card);border-radius:1rem;padding:1.25rem;margin-top:1rem}
+[hidden]{display:none!important}
+h2{color:var(--gold);font-size:1.4rem;margin:3rem 0 .5rem}
+#cake{font-size:2.6rem}
+#no{position:relative;transition:left .2s,top .2s}
+.heart{position:fixed;pointer-events:none;font-size:1.6rem;animation:up 1.5s forwards}
+@keyframes up{to{transform:translateY(-120px);opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+<h1 id="title"></h1>
+<section id="wait"><div id="clock"></div><p>Come back at midnight. Something is waiting for you.</p></section>
+<section id="party" hidden>
+<button id="open">Open your letter</button>
+<div class="note" id="letter" hidden></div>
+<button id="more">Why I love you</button>
+<p class="note" id="reason" hidden></p>
+<h2>Make a wish, then blow out the candles</h2>
+<div id="cake">🕯️🕯️🕯️<br>🎂</div>
+<button id="blow">Blow</button>
+<h2>What fixes my whole day?</h2>
+<button data-a="Good guess, but no.">Food</button><button data-a="Yes! Your smile.">Your smile</button><button data-a="Not even close.">Sleep</button>
+<p id="answer"></p>
+<h2>Will you stay with me this year?</h2>
+<button id="yes">Yes</button><button id="no">No</button>
+<p id="promise"></p>
+</section>
+</main>
+<script>
+/* EDIT THESE */
+const NAME = "Ruhi";
+const LETTER = `My dearest Ruhi,
+
+Happy birthday! The whole world celebrates on the first of January, but my reason to celebrate is you.
+
+Your smile fixes my whole day. I can be tired, worried or in the worst mood, and then you smile and everything feels lighter. I don’t think you know how much power that little smile has.
+
+Thank you for being in my life. Thank you for the talks, the laughs, the silly moments and even the small fights, because after all of them I still want you. With you, ordinary days become days I want to remember.
+
+This year, I wish you good health, a peaceful heart and every dream you are quietly holding. When things are easy, I want to celebrate with you. When things are hard, I want to sit beside you until they get better.
+
+I can’t promise that every day will be perfect. I can promise to keep choosing you, caring for you and trying to make you smile the way you make me smile.
+
+Happy birthday, my love. Stay with me for this year, and many more after it.
+
+Forever yours 💗`;
+const REASONS = ["Your smile fixes my whole day.","You listen to me, even when I ramble.","You make ordinary days feel special.","I can be myself with you.","Talking to you feels like coming home.","You care in small ways that mean a lot to me.","Your laugh is my favourite sound.","You make me want to be a better person.","Even silence feels comfortable with you.","You are you, and that is more than enough."];
+const TARGET = new Date(2027,0,1); // midnight, the viewer’s local time
+
+const $ = id => document.getElementById(id);
+$("title").textContent = "For " + NAME;
+$("letter").textContent = LETTER;
+let done = false, n = 0;
+function party(){
+  done = true; $("wait").hidden = true; $("party").hidden = false;
+  $("title").textContent = "Happy birthday, " + NAME;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) fireworks();
+}
+function tick(){
+  if (done) return;
+  const s = Math.ceil((TARGET - Date.now())/1000);
+  if (s <= 0) return party();
+  const parts = {days:s/86400|0, hours:s/3600%24|0, min:s/60%60|0, sec:s%60};
+  $("clock").innerHTML = Object.entries(parts).map(([k,v]) => `<div><b>${v}</b>${k}</div>`).join("");
+}
+$("open").onclick = () => $("letter").hidden = false;
+$("more").onclick = () => { $("reason").hidden = false; $("reason").textContent = REASONS[n++ % REASONS.length]; };
+function fireworks(){
+  const c = $("sky"), x = c.getContext("2d"); let p = [], f = 0;
+  (function draw(){
+    if (c.width !== innerWidth || c.height !== innerHeight){ c.width = innerWidth; c.height = innerHeight; }
+    x.clearRect(0,0,c.width,c.height);
+    if (f < 400 && f % 35 === 0){
+      const cx = Math.random()*c.width, cy = Math.random()*c.height*.6, col = `hsl(${Math.random()*360} 90% 55%)`;
+      for (let i=0;i<50;i++){ const a = i/50*6.28, v = 1+Math.random()*2.5; p.push({x:cx,y:cy,dx:Math.cos(a)*v,dy:Math.sin(a)*v,l:70,col}); }
+    }
+    for (const q of p){ q.x+=q.dx; q.y+=q.dy; q.dy+=.03; q.l--; x.globalAlpha = Math.max(q.l/70,0); x.fillStyle=q.col; x.fillRect(q.x,q.y,3,3); }
+    p = p.filter(q => q.l > 0); f++;
+    if (f < 400 || p.length) requestAnimationFrame(draw);
+  })();
+}
+$("blow").onclick = () => $("cake").innerHTML = "✨✨✨<br>🎂<br>May your wish come true";
+document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => $("answer").textContent = b.dataset.a);
+$("no").onclick = $("no").onpointerenter = () => { $("no").style.left = (Math.random()*160-80)+"px"; $("no").style.top = (Math.random()*80-40)+"px"; };
+$("yes").onclick = () => $("promise").textContent = "Then this is going to be my favourite year.";
+addEventListener("click", e => { const h = document.createElement("span"); h.className = "heart"; h.textContent = "💗"; h.style.left = e.clientX+"px"; h.style.top = e.clientY+"px"; document.body.append(h); setTimeout(() => h.remove(), 1500); });
+tick(); setInterval(tick,1000);
+</script>
+</body>
+</html>
